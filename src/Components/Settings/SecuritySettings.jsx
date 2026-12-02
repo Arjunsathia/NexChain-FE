@@ -9,6 +9,7 @@ import { Badge } from "@/Components/ui/badge";
 import { Modal, ModalHeader } from "@/Components/ui/modal";
 import ConfirmDialog from "@/Components/Common/ConfirmDialog";
 import SettingsSection, { Field } from "./SettingsSection";
+import ConfirmPasswordModal from "./ConfirmPasswordModal";
 import { inputClass, primaryButton, secondaryButton } from "./settingsStyles";
 import { cn } from "@/utils/utils";
 
@@ -50,11 +51,15 @@ function PasswordSection({ user }) {
     }
   };
 
-  // Google sign-up accounts have no password (changing one needs the current one)
-  if (user?.provider === "google") {
+  // Google sign-ups have no password until they set one through "Forgot password"
+  // (changing one needs the current one). Older API responses lack hasPassword.
+  const hasPassword = user?.hasPassword ?? user?.provider !== "google";
+  if (!hasPassword) {
     return (
       <SettingsSection title="Password" description="You sign in with Google, so there's no NexChain password to change.">
-        <p className="text-sm text-fg-muted">Manage your password and sign-in security from your Google account.</p>
+        <p className="text-sm text-fg-muted">
+          To also sign in with an email and password, sign out and use &ldquo;Forgot password&rdquo; on the sign-in page. We&rsquo;ll email you a link to set one.
+        </p>
       </SettingsSection>
     );
   }
@@ -95,13 +100,22 @@ function TwoFactorSection({ user, updateUser }) {
   const [disableOpen, setDisableOpen] = useState(false);
   const [disableCode, setDisableCode] = useState("");
 
-  const start = async () => {
+  // Accounts with a password confirm it first; Google-only accounts need a recent sign-in instead
+  const hasPassword = user?.hasPassword ?? user?.provider !== "google";
+  const [passwordOpen, setPasswordOpen] = useState(false);
+
+  const start = async (password) => {
     setLoading(true);
     try {
-      const res = await api.post("/2fa/setup");
+      const res = await api.post("/2fa/setup", password ? { password } : {});
       setSetup({ qrCode: res.data.qrCode, secret: res.data.secret });
       setCode("");
+      setPasswordOpen(false);
     } catch (error) {
+      if (error.response?.data?.passwordRequired && !password) {
+        setPasswordOpen(true);
+        return;
+      }
       toast.error(error.response?.data?.error || error.response?.data?.message || "Couldn't start 2FA setup");
     } finally {
       setLoading(false);
@@ -159,7 +173,12 @@ function TwoFactorSection({ user, updateUser }) {
       ) : !setup ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-fg-muted">Works with Google Authenticator, 1Password, Authy and similar apps.</p>
-          <button type="button" onClick={start} disabled={loading} className={`${primaryButton} shrink-0`}>
+          <button
+            type="button"
+            onClick={() => (hasPassword ? setPasswordOpen(true) : start())}
+            disabled={loading}
+            className={`${primaryButton} shrink-0`}
+          >
             {loading ? "Starting…" : "Set up 2FA"}
           </button>
         </div>
@@ -206,6 +225,15 @@ function TwoFactorSection({ user, updateUser }) {
         </form>
       )}
 
+      <ConfirmPasswordModal
+        open={passwordOpen}
+        onClose={() => setPasswordOpen(false)}
+        onConfirm={start}
+        busy={loading}
+        title="Set up 2FA"
+        subtitle="Enter your password so nobody else using this session can turn it on."
+      />
+
       <Modal open={disableOpen} onClose={() => setDisableOpen(false)} size="sm" label="Turn off two-factor authentication">
         <form onSubmit={disable}>
           <ModalHeader title="Turn off 2FA?" subtitle="Enter a current code from your authenticator app to confirm." onClose={() => setDisableOpen(false)} />
@@ -251,7 +279,7 @@ function SessionsSection() {
         onClose={() => setConfirm(false)}
         onConfirm={() => {
           setConfirm(false);
-          signOut();
+          signOut({ everywhere: true });
         }}
         title="Sign out everywhere?"
         message="Every active session ends, including this one. You'll need your password (and 2FA code, if it's on) to sign back in."

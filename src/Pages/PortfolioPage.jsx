@@ -31,6 +31,7 @@ const PortfolioPage = () => {
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
   const balance = useSelector((state) => state.wallet.balance);
+  const reserved = useSelector((state) => state.wallet.reserved);
   const { groupedHoldings, loading } = useLivePortfolio();
   const { purchasedCoins, transactionHistory, loading: historyLoading } = usePurchasedCoins();
   const { orders, refetch: refetchOrders } = useOpenOrders();
@@ -150,7 +151,7 @@ const PortfolioPage = () => {
           <PerformanceChart holdingsCount={groupedHoldings.length} />
         </div>
         <div className="min-w-0 xl:col-span-4">
-          <AllocationCard positions={positions} cash={Number(balance) || 0} loading={portfolioLoading} />
+          <AllocationCard positions={positions} cash={Number(balance) || 0} reserved={reserved} loading={portfolioLoading} />
         </div>
       </div>
 

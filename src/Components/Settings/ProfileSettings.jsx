@@ -66,12 +66,18 @@ function CropModal({ imageSrc, open, onClose, onSave, saving }) {
 /** Photo and personal details. Password and 2FA live under Security. */
 export default function ProfileSettings() {
   const { user, updateUser } = useUserContext();
-  const isGoogle = user?.provider === "google";
+  // Without a password there's nothing to confirm an email change with, so the
+  // address stays the one Google verified
+  const isGoogle = !(user?.hasPassword ?? user?.provider !== "google");
   const isDemo = !!user?.isDemo;
   const demoHint = "Locked on demo accounts.";
   const [form, setForm] = useState(() => fromUser(user));
   const [currentPassword, setCurrentPassword] = useState("");
   const [saving, setSaving] = useState(false);
+  // New address waiting for the code we emailed to it
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [emailCode, setEmailCode] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const [imageSrc, setImageSrc] = useState(null);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef(null);
@@ -136,11 +142,38 @@ export default function ProfileSettings() {
       if (res.data.accessToken) setMemoryToken(res.data.accessToken);
       if (res.data.user) updateUser(res.data.user);
       setCurrentPassword("");
-      toast.success("Profile saved");
+      if (res.data.pendingEmail) {
+        setPendingEmail(res.data.pendingEmail);
+        setEmailCode("");
+        toast.success(res.data.message || "Check your new inbox for a code");
+      } else {
+        toast.success("Profile saved");
+      }
     } catch (error) {
       toast.error(error.response?.data?.message || error.response?.data?.error || "Couldn't save your profile");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const confirmEmail = async (e) => {
+    e.preventDefault();
+    setConfirming(true);
+    try {
+      const res = await api.post(`/users/${user.id}/confirm-email`, { otp: emailCode });
+      if (res.data.user) updateUser(res.data.user);
+      setPendingEmail("");
+      setEmailCode("");
+      toast.success("Email updated");
+    } catch (error) {
+      const data = error.response?.data;
+      const left = data?.attemptsLeft;
+      toast.error(
+        (data?.message || data?.error || "Couldn't confirm your email") +
+          (left !== undefined ? ` (${left} ${left === 1 ? "try" : "tries"} left)` : ""),
+      );
+    } finally {
+      setConfirming(false);
     }
   };
 
@@ -217,6 +250,37 @@ export default function ProfileSettings() {
           )}
         </div>
       </SettingsSection>
+
+      {pendingEmail && (
+        <SettingsSection
+          as="form"
+          onSubmit={confirmEmail}
+          title="Confirm your new email"
+          description={`Enter the 6-digit code we sent to ${pendingEmail}. Your current email stays active until you do.`}
+          footer={
+            <>
+              <button type="button" disabled={confirming} onClick={() => setPendingEmail("")} className={secondaryButton}>
+                Cancel
+              </button>
+              <button type="submit" disabled={confirming || emailCode.length !== 6} className={primaryButton}>
+                {confirming ? "Confirming…" : "Confirm email"}
+              </button>
+            </>
+          }
+        >
+          <Field id="profile-email-code" label="Verification code" hint="The code expires in 10 minutes. To get a new one, save your new email again.">
+            <input
+              id="profile-email-code"
+              value={emailCode}
+              onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="000000"
+              className={inputClass}
+            />
+          </Field>
+        </SettingsSection>
+      )}
 
       <CropModal imageSrc={imageSrc} open={!!imageSrc} onClose={() => setImageSrc(null)} onSave={uploadCropped} saving={uploading} />
     </div>

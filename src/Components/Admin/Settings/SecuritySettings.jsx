@@ -5,6 +5,7 @@ import useUserContext from "@/hooks/useUserContext";
 import api from "@/api/axiosConfig";
 import { Card, CardHeader } from "@/Components/ui/card";
 import { Badge } from "@/Components/ui/badge";
+import ConfirmPasswordModal from "@/Components/Settings/ConfirmPasswordModal";
 
 /** Authenticator-app 2FA for the signed-in admin (required for destructive admin actions) */
 export default function SecuritySettings() {
@@ -14,11 +15,15 @@ export default function SecuritySettings() {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const start = async () => {
+  const [passwordOpen, setPasswordOpen] = useState(false);
+
+  // Setup needs the admin's password, so a stolen session can't turn 2FA on
+  const start = async (password) => {
     setLoading(true);
     try {
-      const res = await api.get("/auth/setup-totp");
+      const res = await api.post("/auth/setup-totp", { password });
       setSetup(res.data);
+      setPasswordOpen(false);
     } catch (err) {
       toast.error(err.response?.data?.message || "Couldn't start 2FA setup");
     } finally {
@@ -76,7 +81,7 @@ export default function SecuritySettings() {
             </p>
             <button
               type="button"
-              onClick={start}
+              onClick={() => setPasswordOpen(true)}
               disabled={loading}
               className="min-h-11 shrink-0 rounded-lg bg-brand px-3.5 text-sm font-semibold sm:min-h-0 sm:py-2 text-brand-fg hover:bg-brand-hover disabled:opacity-50"
             >
@@ -126,6 +131,14 @@ export default function SecuritySettings() {
           </form>
         )}
       </div>
+      <ConfirmPasswordModal
+        open={passwordOpen}
+        onClose={() => setPasswordOpen(false)}
+        onConfirm={start}
+        busy={loading}
+        title="Set up 2FA"
+        subtitle="Enter your admin password to continue."
+      />
     </Card>
   );
 }

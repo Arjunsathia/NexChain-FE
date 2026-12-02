@@ -32,4 +32,10 @@ export default defineConfig([
       'react/no-unknown-property': ['error', { ignore: ['jsx', 'global'] }],
     },
   },
+  {
+    files: ['*.config.{js,mjs}'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ])

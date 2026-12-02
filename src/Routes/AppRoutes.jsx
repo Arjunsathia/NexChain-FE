@@ -1,45 +1,46 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyRetry } from "@/utils/lazyRetry";
 import ProtectedRoute from "./ProtectedRoute";
 import AuthRoute from "./AuthRoute";
 import PublicRoute from "./PublicRoute";
 import AdminRoute from "./AdminRoute";
 
-const MainLayout = lazy(() => import("@/Components/layout/MainLayout"));
-const PublicLayout = lazy(() => import("@/Components/layout/PublicLayout"));
-const AnimatedLayout = lazy(() => import("@/Components/layout/AnimatedLayout"));
+const MainLayout = lazyRetry(() => import("@/Components/layout/MainLayout"));
+const PublicLayout = lazyRetry(() => import("@/Components/layout/PublicLayout"));
+const AnimatedLayout = lazyRetry(() => import("@/Components/layout/AnimatedLayout"));
 // Every page is its own chunk, so the landing page doesn't download the dashboard
-const Dashboard = lazy(() => import("@/Pages/Dashboard"));
-const CryptoList = lazy(() => import("@/Pages/CryptoList"));
-const PortfolioPage = lazy(() => import("@/Pages/PortfolioPage"));
-const Watchlist = lazy(() => import("@/Pages/Watchlist"));
-const LearningHub = lazy(() => import("@/Pages/LearningHub"));
-const LearnArticle = lazy(() => import("@/Pages/LearnArticle"));
-const NewsPage = lazy(() => import("@/Pages/NewsPage"));
-const Landing = lazy(() => import("@/Pages/Landing"));
-const AuthPages = lazy(() => import("@/Pages/AuthPage"));
-const ResetPassword = lazy(() => import("@/Pages/ResetPassword"));
-const NotFound = lazy(() => import("@/Pages/NotFound"));
+const Dashboard = lazyRetry(() => import("@/Pages/Dashboard"));
+const CryptoList = lazyRetry(() => import("@/Pages/CryptoList"));
+const PortfolioPage = lazyRetry(() => import("@/Pages/PortfolioPage"));
+const Watchlist = lazyRetry(() => import("@/Pages/Watchlist"));
+const LearningHub = lazyRetry(() => import("@/Pages/LearningHub"));
+const LearnArticle = lazyRetry(() => import("@/Pages/LearnArticle"));
+const NewsPage = lazyRetry(() => import("@/Pages/NewsPage"));
+const Landing = lazyRetry(() => import("@/Pages/Landing"));
+const AuthPages = lazyRetry(() => import("@/Pages/AuthPage"));
+const ResetPassword = lazyRetry(() => import("@/Pages/ResetPassword"));
+const NotFound = lazyRetry(() => import("@/Pages/NotFound"));
 
-const CoinDetailsPage = lazy(
+const CoinDetailsPage = lazyRetry(
   () => import("@/Pages/CoinDetails/CoinDetailsPage"),
 );
-const CoinPageOutlet = lazy(() => import("@/Pages/CoinDetails/CoinPageOutlet"));
-const User = lazy(() => import("@/Pages/UserProfile/User"));
-const UserDashboard = lazy(() => import("@/Pages/UserProfile/UserDashboard"));
-const UserSettings = lazy(() => import("@/Pages/UserProfile/Settings"));
-const UserSupport = lazy(() => import("@/Pages/UserProfile/Support"));
+const CoinPageOutlet = lazyRetry(() => import("@/Pages/CoinDetails/CoinPageOutlet"));
+const User = lazyRetry(() => import("@/Pages/UserProfile/User"));
+const UserDashboard = lazyRetry(() => import("@/Pages/UserProfile/UserDashboard"));
+const UserSettings = lazyRetry(() => import("@/Pages/UserProfile/Settings"));
+const UserSupport = lazyRetry(() => import("@/Pages/UserProfile/Support"));
 
 
-const Admin = lazy(() => import("@/Pages/Admin/Admin"));
-const AdminDashboard = lazy(() => import("@/Pages/Admin/Dashboard"));
-const Users = lazy(() => import("@/Pages/Admin/Users"));
-const AdminCryptocurrencies = lazy(
+const Admin = lazyRetry(() => import("@/Pages/Admin/Admin"));
+const AdminDashboard = lazyRetry(() => import("@/Pages/Admin/Dashboard"));
+const Users = lazyRetry(() => import("@/Pages/Admin/Users"));
+const AdminCryptocurrencies = lazyRetry(
   () => import("@/Pages/Admin/Cryptocurrencies"),
 );
 
-const AdminFeedback = lazy(() => import("@/Pages/Admin/Feedback"));
-const AdminSettings = lazy(() => import("@/Pages/Admin/Settings"));
+const AdminFeedback = lazyRetry(() => import("@/Pages/Admin/Feedback"));
+const AdminSettings = lazyRetry(() => import("@/Pages/Admin/Settings"));
 
 
 const PageLoader = () => (

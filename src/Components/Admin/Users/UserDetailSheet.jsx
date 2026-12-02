@@ -234,7 +234,7 @@ export default function UserDetailSheet({ user, actor, open, onClose, onAction, 
             <Stat label="Trades">{isLoading ? <Skeleton className="h-4 w-8" /> : trades ?? "–"}</Stat>
             <Stat label="Joined">{date(user.createdAt)}</Stat>
             <Stat label="Last sign-in">{user.lastLogin ? dateTime.format(new Date(user.lastLogin)) : "Never"}</Stat>
-            <Stat label="Sign-in method">{user.provider === "google" ? "Google" : "Email & password"}</Stat>
+            <Stat label="Sign-in method">{user.provider === "google" ? (user.hasPassword ? "Google + password" : "Google") : "Email & password"}</Stat>
             <Stat label="Two-factor auth">{user.twoFactorEnabled ? "On" : "Off"}</Stat>
           </dl>
         )}

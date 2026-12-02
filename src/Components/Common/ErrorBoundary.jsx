@@ -1,4 +1,5 @@
 import React from 'react';
+import { isChunkLoadError } from '@/utils/lazyRetry';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -19,13 +20,18 @@ class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
+      const chunkError = isChunkLoadError(this.state.error);
       // Fallback UI
       return (
         <div className="min-h-screen flex flex-col items-center justify-center bg-[#0a0a0a] text-white p-6">
           <div className="max-w-md w-full bg-white/5 border border-white/10 rounded-2xl p-8 text-center backdrop-blur-xl">
-            <h2 className="text-2xl font-bold text-red-500 mb-4">Something went wrong</h2>
+            <h2 className="text-2xl font-bold text-red-500 mb-4">
+              {chunkError ? "Page failed to load" : "Something went wrong"}
+            </h2>
             <p className="text-slate-400 mb-6 text-sm">
-              We encountered an unexpected error. Please try refreshing the page.
+              {chunkError
+                ? "A page module failed to load—usually from a dev server restart or stale browser cache. Reloading will fetch the latest files."
+                : "We encountered an unexpected error. Please try refreshing the page."}
             </p>
             <div className="flex gap-4 justify-center">
               <button

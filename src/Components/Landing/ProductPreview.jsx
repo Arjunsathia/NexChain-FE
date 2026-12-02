@@ -14,10 +14,10 @@ export default function ProductPreview({ compact = false }) {
     <div className="preview-toolbar"><span className="preview-window-dots" aria-hidden="true"><i /><i /><i /></span><span>nexchain / overview</span><span className="preview-demo">DEMO PREVIEW</span></div>
     <div className="preview-body">
       <div className="preview-account"><span className="preview-label">YOUR PRACTICE PORTFOLIO</span><span className="preview-account-select">USD <ChevronDown size={11} /></span></div>
-      <div className="preview-balance"><span>$112,840<span>.50</span></span><span className="preview-gain"><ArrowUpRight size={13} /> 12.84%</span></div>
+      <div className="preview-balance"><span>$11,284<span>.00</span></span><span className="preview-gain"><ArrowUpRight size={13} /> 12.84%</span></div>
       <div className="preview-chart-heading"><span><span className="preview-chart-dot" /> Portfolio performance</span><div aria-label="Preview chart period" className="preview-periods">{Object.keys(chartPaths).map(p => <button key={p} type="button" onClick={() => setPeriod(p)} aria-pressed={period === p} className={period === p ? "is-active" : ""}>{p}</button>)}</div></div>
       <div className="preview-chart" aria-label={`Illustrative portfolio performance over ${period}`} role="img">
-        <div className="preview-chart-labels"><span>115k</span><span>110k</span><span>105k</span><span>100k</span></div>
+        <div className="preview-chart-labels"><span>11.5k</span><span>11k</span><span>10.5k</span><span>10k</span></div>
         <svg viewBox="0 0 490 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id={compact ? "preview-fill-compact" : "preview-fill"} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#8cbde8" stopOpacity=".22" /><stop offset="100%" stopColor="#8cbde8" stopOpacity="0" /></linearGradient></defs>{[15,65,115,165].map(y => <path key={y} d={`M0 ${y}H490`} stroke="#26303b" strokeDasharray="3 6" strokeWidth=".7" />)}<path key={period + "fill"} d={`${chartPaths[period]}V200H0Z`} fill={`url(#${compact ? "preview-fill-compact" : "preview-fill"})`} /><path key={period} className="preview-chart-line" d={chartPaths[period]} fill="none" stroke="#8cbde8" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>
       </div>
       <div className="preview-chart-dates"><span>Oct 20</span><span>Oct 22</span><span>Oct 24</span><span>Oct 26</span></div>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="360" viewBox="-20 -10 160 190">
+  <!-- Bitcoin "₿" glyph as a solid shape (ElectricLogo traces its outline). Tilted like the Bitcoin mark. -->
+  <g transform="rotate(14 60 85)" fill="#fff">
+    <path fill-rule="evenodd" d="M18 26H70C92 26 105 38 105 55C105 67 98 75 89 79C102 83 111 94 111 110C111 129 97 142 75 142H18ZM42 46V72H68C77 72 82 67 82 59C82 51 77 46 68 46ZM42 91V122H72C82 122 88 116 88 106.5C88 97 82 91 72 91Z"/>
+    <path d="M34 6H48V30H34ZM58 6H72V30H58ZM34 138H48V164H34ZM58 138H72V164H58Z"/>
+  </g>
+</svg>

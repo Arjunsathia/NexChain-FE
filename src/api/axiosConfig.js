@@ -23,8 +23,14 @@ const COINGECKO_BASE_URL = import.meta.env.DEV
 // Strip only the trailing /api so hosts like api.example.com stay intact
 export const SERVER_URL = API_BASE_URL.replace(/\/api\/?$/, "");
 
+// With a same-origin API ("/api", proxied by vercel.json) there's no host to
+// derive the socket from, and Vercel can't proxy WebSockets: VITE_WS_URL must
+// then point straight at the API host. null disables live updates.
 export const BACKEND_WS_URL =
-  import.meta.env.VITE_WS_URL || SERVER_URL.replace(/^http/, "ws");
+  import.meta.env.VITE_WS_URL || (/^https?:\/\//.test(SERVER_URL) ? SERVER_URL.replace(/^http/, "ws") : null);
+if (!BACKEND_WS_URL) {
+  console.warn("VITE_WS_URL isn't set, so live order and alert updates are off");
+}
 
 // Binance's market-data mirror: same streams as stream.binance.com, but also
 // reachable where binance.com is blocked (e.g. the US)
@@ -74,14 +80,22 @@ export const RATE_LIMIT_TOAST = "rate-limit";
 // One refresh at a time: concurrent 401s all wait for the same request
 let refreshPromise = null;
 
-/** @returns {Promise<{ accessToken: string, user: object }>} */
-export const refreshSession = () => {
+/**
+ * @param {{ track?: boolean }} [options] `track: false` skips the "waking up the server"
+ *   notice: the silent startup check on public pages, where most visitors have no session.
+ * @returns {Promise<{ accessToken: string, user: object }>}
+ */
+export const refreshSession = ({ track = true } = {}) => {
   if (!refreshPromise) {
     // Usually the first call after a page load, so it's the one that wakes the server
-    refreshPromise = trackRequest(
-      axios.post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true }),
-    )
+    const request = axios.post(`${API_BASE_URL}/auth/refresh`, {}, {
+      withCredentials: true,
+      // Suppress browser's default 401 console error for silent session probes
+      validateStatus: (status) => status < 500,
+    });
+    refreshPromise = (track ? trackRequest(request) : request)
       .then((res) => {
+        if (res.status >= 400) throw new Error(res.data?.message || "No active session");
         setMemoryToken(res.data.accessToken);
         return res.data;
       })
@@ -113,7 +127,8 @@ api.interceptors.request.use(
 );
 
 // A wrong password also returns 401; those must not trigger a refresh
-const isAuthEndpoint = (url = "") => /\/auth\/(login|register|refresh|google|logout)/.test(url);
+// (logout-all is not listed: it needs a valid token, so an expired one should refresh first)
+const isAuthEndpoint = (url = "") => /\/auth\/(login|register|refresh|google|logout)(\?|$)/.test(url);
 
 api.interceptors.response.use(
   (response) => {
@@ -209,9 +224,10 @@ export const deleteById = async (url, id) => {
   return response.data;
 };
 
-export const logout = async () => {
+/** Signs out this device, or with `everywhere` every device on the account */
+export const logout = async ({ everywhere = false } = {}) => {
   try {
-    await api.post("/auth/logout");
+    await api.post(everywhere ? "/auth/logout-all" : "/auth/logout");
   } finally {
     setMemoryToken(null);
   }

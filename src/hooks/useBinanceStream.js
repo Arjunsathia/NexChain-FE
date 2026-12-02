@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { BINANCE_WS_URL } from "@/api/axiosConfig";
+import { openBinanceSocket, retryDelay, triedEveryHost } from "@/lib/binanceSocket";
 
 /**
  * Subscribes to one raw Binance stream (e.g. "btcusdt@trade") with automatic
- * reconnects. Pass a null stream for coins without a Binance pair.
+ * reconnects, falling back across Binance hosts when one is blocked. Pass a
+ * null stream for coins without a Binance pair.
  * @returns {"connecting" | "live" | "reconnecting" | "unavailable"}
+ *   "reconnecting" means every host has failed and it's backing off
  */
 export default function useBinanceStream(stream, onMessage) {
   const [status, setStatus] = useState(stream ? "connecting" : "unavailable");
@@ -23,8 +25,8 @@ export default function useBinanceStream(stream, onMessage) {
     let active = true;
 
     const connect = () => {
-      setStatus(attempts === 0 ? "connecting" : "reconnecting");
-      ws = new WebSocket(`${BINANCE_WS_URL}/ws/${stream}`);
+      setStatus(triedEveryHost(attempts) ? "reconnecting" : "connecting");
+      ws = openBinanceSocket(`/ws/${stream}`, attempts);
 
       ws.onopen = () => {
         attempts = 0;
@@ -39,9 +41,9 @@ export default function useBinanceStream(stream, onMessage) {
       };
       ws.onclose = () => {
         if (!active) return;
-        setStatus("reconnecting");
         attempts += 1;
-        retryTimer = setTimeout(connect, Math.min(15000, 1000 * 2 ** attempts));
+        if (triedEveryHost(attempts)) setStatus("reconnecting");
+        retryTimer = setTimeout(connect, retryDelay(attempts));
       };
       ws.onerror = () => ws.close();
     };

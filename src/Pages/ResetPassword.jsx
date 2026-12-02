@@ -4,6 +4,7 @@ import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { postForm } from "@/api/axiosConfig";
 import PublicBrand from "@/Components/Landing/PublicBrand";
+import GlowButton from "@/Components/Landing/GlowButton";
 import AuthStory from "@/Components/Landing/AuthStory";
 
 export default function ResetPassword() {
@@ -35,7 +36,7 @@ export default function ResetPassword() {
       <form onSubmit={handleSubmit} className="auth-form" aria-label="Reset password">
         <div className="auth-field auth-password-field"><label className="auth-field-label" htmlFor="reset-password">New password</label><span className="auth-input-wrap"><input id="reset-password" type={showPassword ? "text" : "password"} value={formData.password} onChange={e => setFormData({...formData,password:e.target.value})} autoComplete="new-password" placeholder="Create a new password" required minLength={6} disabled={!token || !id} /><button type="button" className="auth-password-toggle" aria-label={showPassword ? "Hide passwords" : "Show passwords"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></span></div>
         <div className="auth-field"><label className="auth-field-label" htmlFor="reset-confirm">Confirm new password</label><input id="reset-confirm" type={showPassword ? "text" : "password"} value={formData.confirmPassword} onChange={e => setFormData({...formData,confirmPassword:e.target.value})} autoComplete="new-password" placeholder="Repeat your new password" required disabled={!token || !id} /></div>
-        <button type="submit" disabled={loading || !token || !id} className="public-button auth-submit">{loading ? "Updating password…" : "Update password"}<ArrowRight size={16} /></button>
+        <GlowButton type="submit" disabled={loading || !token || !id} block className="auth-submit">{loading ? "Updating password…" : "Update password"}<ArrowRight size={16} /></GlowButton>
         <Link to="/auth" className="auth-text-button auth-flow-back"><ArrowLeft size={13} />Back to sign in</Link>
       </form>
     </div><p className="auth-security-note"><ShieldCheck size={12} /> A practice workspace. No deposits or real-money trades.</p></section></main>

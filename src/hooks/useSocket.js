@@ -21,7 +21,7 @@ export const useSocket = () => {
   }, [refreshBalance, refreshPortfolio]);
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !SOCKET_URL) return;
 
     // Guard: Don't connect if already connecting or open
     if (socketRef.current && (socketRef.current.readyState === WebSocket.CONNECTING || socketRef.current.readyState === WebSocket.OPEN)) {

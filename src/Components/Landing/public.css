@@ -1,8 +1,28 @@
 /* Shared public shell and the illustrative account preview. Auth forms live in auth.css. */
-html.public-pages { background: #0d0b1b; color-scheme: dark; scroll-behavior: smooth; scroll-padding-top: 80px; }
+html.public-pages { background: #0d0b1b; color-scheme: dark; scroll-behavior: smooth; scroll-padding-top: 80px; scrollbar-width: none; -ms-overflow-style: none; }
+/* Public pages scroll normally but hide the scrollbar */
+html.public-pages::-webkit-scrollbar { display: none; }
+/* Lenis does the smoothing; CSS smooth scrolling would fight it */
+html.lenis.lenis-smooth { scroll-behavior: auto !important; }
+/* Performance: nothing here uses backdrop-filter over the always-moving particle
+   canvas (it would re-blur every frame); surfaces use near-opaque fills instead. */
 .public-shell { --public-bg: #0d0b1b; --public-panel: #171329; --public-border: #352a4c; --public-text: #f3eef9; --public-muted: #b1a5c5; --public-accent: #bba1ff; background: var(--public-bg); color: var(--public-text); min-height: 100dvh; overflow-x: clip; font-family: "Manrope", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+/* Fixed particle field behind all public pages; content sits above it. */
+.public-shell { position: relative; isolation: isolate; }
+.public-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, #4a2b8040, transparent 70%),
+    radial-gradient(ellipse 60% 50% at 85% 100%, #24497b33, transparent 70%),
+    #0d0b1b;
+}
+.public-backdrop .public-backdrop-particles { position: absolute; inset: 0; width: 100%; height: 100%; }
+.public-shell-content { position: relative; z-index: 1; }
 .public-shell *, .public-shell *::before, .public-shell *::after { box-sizing: border-box; }
-.public-shell button, .public-shell a, .public-shell input { -webkit-tap-highlight-color: transparent; }
+.public-shell, .public-shell * { -webkit-tap-highlight-color: transparent; }
 .public-shell button { cursor: pointer; font-family: inherit; }
 .public-shell button:disabled { cursor: not-allowed; opacity: .55; }
 .public-shell :is(a, button, input):focus-visible { outline: 2px solid #cbb2ff; outline-offset: 4px; }
@@ -10,7 +30,53 @@ html.public-pages { background: #0d0b1b; color-scheme: dark; scroll-behavior: sm
 .public-container { width: min(1280px, calc(100% - 96px)); margin-inline: auto; }
 .public-brand { display: inline-flex; align-items: center; gap: 10px; color: #f4f7fa; text-decoration: none; font-size: 23px; letter-spacing: -1px; font-weight: 750; white-space: nowrap; }
 
-/* One primary button style for every public page (matches the landing .nx-button). */
+/* GlowButton (StarBorder in brand colours): the call-to-action on every public page */
+.public-shell .glow-btn {
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.005em;
+  white-space: nowrap;
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .25s, filter .2s;
+}
+.public-shell .glow-btn svg { flex-shrink: 0; transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
+.public-shell .glow-btn-primary { box-shadow: 0 10px 30px -14px #7a52d6aa, inset 0 1px 0 #ffffff1f; }
+.public-shell .glow-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
+.public-shell .glow-btn-primary:hover:not(:disabled) { box-shadow: 0 14px 38px -12px #8f6ae6cc, inset 0 1px 0 #ffffff26; }
+.public-shell .glow-btn:hover:not(:disabled) svg { transform: translate(2px, -1px); }
+.public-shell .glow-btn:active:not(:disabled) { transform: translateY(0); filter: brightness(.97); }
+.public-shell .glow-btn:disabled { cursor: progress; opacity: .6; }
+.public-shell .glow-btn:focus-visible { outline: 2px solid #cbb2ff; outline-offset: 3px; }
+.public-shell .glow-btn-sm { min-height: 40px; padding: 0 16px; font-size: 13px; }
+.public-shell .glow-btn-lg { min-height: 54px; padding: 0 28px; font-size: 15px; }
+.public-shell .glow-btn-block { display: flex; width: 100%; }
+
+/* PixelCard surface (PixelSurface.jsx), shared by the landing cards and the sign-in
+   card: the card's canvas draws the pixel reveal; these rules give it the glass look
+   and a normal block layout instead of PixelCard's fixed 300x400 box. */
+.pixel-card.nx-pixel {
+  --pixel-card-surface: linear-gradient(150deg, #1d1636e0, #110d20eb);
+  --pixel-card-edge: #cbb2ff2e;
+  --pixel-card-edge-active: #cbb2ff80;
+  --pixel-card-highlight: #ffffff12;
+  --pixel-card-shadow: 0 24px 60px -36px #000;
+  display: flex;
+  flex-direction: column;
+  place-items: initial;
+  width: 100%;
+  height: auto;
+  gap: 22px;
+  padding: 28px;
+  color: #f9f5ff;
+  user-select: text;
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s;
+}
+.pixel-card.nx-pixel[data-active] { box-shadow: 0 30px 70px -34px #7b55d680; }
+@media (prefers-reduced-motion: reduce) { .pixel-card.nx-pixel:hover { transform: none; } }
+
+/* Legacy primary button (kept for any page not yet on GlowButton). */
 .public-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 20px; border: 1px solid transparent; border-radius: 999px; background: linear-gradient(110deg, #cbb2ff, #a5d7ff); color: #1c1332; text-decoration: none; font-size: 14px; line-height: 1.25; font-weight: 800; transition: filter .18s, transform .18s; }
 .public-button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
 .public-button:active:not(:disabled) { transform: translateY(0); }

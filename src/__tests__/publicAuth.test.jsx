@@ -17,7 +17,7 @@ const fill = (label, value) => fireEvent.change(screen.getByLabelText(label, { e
 const register = () => {
   fill("Full name", "Preview User"); fill("Email address", "preview@example.com");
   fireEvent.submit(screen.getByRole("form", { name: "Create account" }));
-  fill("Phone number", "5550100100"); fill("Username", "preview-user");
+  fill("Phone number", "5550100100"); fill("Username", "previewuser");
   fill("Password", "test-password-123"); fill("Confirm password", "test-password-123");
 };
 
@@ -36,6 +36,29 @@ describe("Public authentication flows", () => {
     expect(screen.getByLabelText("Email address", { exact: true }).value).toBe("preview@example.com");
     expect(postForm).not.toHaveBeenCalled();
   });
+  it("checks the API's username and password rules before sending", () => {
+    open("/auth?mode=register"); register();
+    fill("Username", "preview user");
+    fireEvent.submit(screen.getByRole("form", { name: "Create account" }));
+    expect(screen.getByRole("alert").textContent).toContain("3–30 letters or numbers");
+
+    fill("Username", "previewuser"); fill("Password", "short1"); fill("Confirm password", "short1");
+    fireEvent.submit(screen.getByRole("form", { name: "Create account" }));
+    expect(screen.getByRole("alert").textContent).toContain("at least 8 characters");
+
+    fill("Password", "lettersonly"); fill("Confirm password", "lettersonly");
+    fireEvent.submit(screen.getByRole("form", { name: "Create account" }));
+    expect(screen.getByRole("alert").textContent).toContain("one letter and one number");
+    expect(postForm).not.toHaveBeenCalled();
+  });
+
+  it("explains a failed signup when the server can't be reached", async () => {
+    postForm.mockRejectedValueOnce(new Error("Network Error"));
+    open("/auth?mode=register"); register();
+    fireEvent.submit(screen.getByRole("form", { name: "Create account" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("couldn't connect");
+  });
+
   it("opens registration from the landing CTA query and rejects a password mismatch", () => {
     open("/auth?mode=register"); register(); fill("Confirm password", "different-password");
     fireEvent.submit(screen.getByRole("form", { name: "Create account" }));
@@ -48,7 +71,7 @@ describe("Public authentication flows", () => {
     open("/auth?mode=register"); register();
     fireEvent.submit(screen.getByRole("form", { name: "Create account" }));
     await screen.findByLabelText("Verification code");
-    expect(postForm).toHaveBeenCalledWith("/auth/register", { name: "Preview User", email: "preview@example.com", phone: "5550100100", user_name: "preview-user", password: "test-password-123", confirm_password: "test-password-123" });
+    expect(postForm).toHaveBeenCalledWith("/auth/register", { name: "Preview User", email: "preview@example.com", phone: "5550100100", user_name: "previewuser", password: "test-password-123", confirm_password: "test-password-123" });
     expect(dispatch).not.toHaveBeenCalled();
     fill("Verification code", "a12b34567");
     expect(screen.getByLabelText("Verification code").value).toBe("123456");

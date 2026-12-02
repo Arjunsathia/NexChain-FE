@@ -52,7 +52,11 @@ const TradeHistory = memo(({ symbol, baseSymbol }) => {
       </div>
       {trades.length === 0 ? (
         <p className="grid flex-1 place-items-center text-xs text-fg-subtle" role="status">
-          {status === "live" ? "Waiting for trades…" : "Connecting to Binance…"}
+          {status === "live"
+            ? "Waiting for trades…"
+            : status === "reconnecting"
+              ? "Can't reach Binance from this network. Retrying…"
+              : "Connecting to Binance…"}
         </p>
       ) : (
         <ul className="min-h-0 flex-1 overflow-y-auto py-1">

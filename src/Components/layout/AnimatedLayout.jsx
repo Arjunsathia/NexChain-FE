@@ -4,11 +4,14 @@ import { useVisitedRoutes } from "@/hooks/useVisitedRoutes";
 import "@/Components/Landing/public.css";
 import "@/Components/Landing/public-orbit.css";
 import "@/Components/Landing/auth.css";
+import ParticleBackdrop from "@/Components/Landing/ParticleBackdrop";
+import useSmoothScroll, { scrollToTop } from "@/hooks/useSmoothScroll";
 
-/** Native document scrolling; no canvas loop, scroll hijacking, or nested scroll area. */
+/** Document scrolling (smoothed by Lenis on wheel/trackpad) over a fixed particle backdrop. */
 export default function AnimatedLayout() {
   const { pathname } = useLocation();
   const { markVisited } = useVisitedRoutes();
+  useSmoothScroll();
   useEffect(() => {
     const previous = window.history.scrollRestoration;
     window.history.scrollRestoration = "manual";
@@ -20,7 +23,7 @@ export default function AnimatedLayout() {
   }, []);
   useEffect(() => {
     markVisited(pathname);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    scrollToTop();
   }, [pathname, markVisited]);
-  return <div className="public-shell"><Outlet /></div>;
+  return <div className="public-shell"><ParticleBackdrop /><div className="public-shell-content"><Outlet /></div></div>;
 }

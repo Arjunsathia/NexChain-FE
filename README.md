@@ -346,11 +346,12 @@ flowchart LR
 ```
 
 1. **Import the repo** into Vercel. Vite is detected automatically.
-2. **Set the `VITE_*` variables:** the Render API URL and the production Google client id.
-3. **Allow the origin:** add the Vercel URL to the API's `CLIENT_URL` / `CORS_ORIGINS`.
+2. **Set the `VITE_*` variables:** `VITE_API_BASE_URL=/api`, `VITE_WS_URL=wss://<render host>` and the production Google client id.
+3. **Allow the origin:** add the Vercel URL to the API's `CLIENT_URL` / `CORS_ORIGINS`, and set `TRUST_PROXY_HOPS=2` on the API.
 
 `vercel.json` takes care of hosting:
 
+- forwards `/api/*` and `/uploads/*` to the Render API. The browser only talks to the Vercel domain, so the sign-in cookie is first-party and survives Safari and third-party-cookie blocking. If the Render URL isn't `nexchain-api.onrender.com`, change it there. WebSockets can't be proxied, so they go to Render directly through `VITE_WS_URL`
 - serves the SPA (static files like `robots.txt` and the icons are served as-is)
 - caches hashed assets for a year
 - sets security headers: `nosniff`, no framing, strict referrer, and no camera, microphone or location access

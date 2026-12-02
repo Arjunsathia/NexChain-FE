@@ -29,7 +29,11 @@ export const restoreSession = createAsyncThunk(
   "user/restoreSession",
   async (_, { rejectWithValue }) => {
     try {
-      return await refreshSession();
+      // Public pages check silently: an anonymous visitor reading the landing page
+      // shouldn't see a "waking up the server" notice
+      const path = typeof window !== "undefined" ? window.location.pathname : "";
+      const isPublic = path === "/" || ["/auth", "/reset-password", "/public-learning"].some((p) => path.startsWith(p));
+      return await refreshSession({ track: !isPublic });
     } catch {
       return rejectWithValue("No active session");
     }
@@ -52,9 +56,9 @@ export const fetchUser = createAsyncThunk(
 );
 
 /** Ends the session on the server too (revokes the refresh cookie) */
-export const logoutUser = createAsyncThunk("user/logoutUser", async (_, { dispatch }) => {
+export const logoutUser = createAsyncThunk("user/logoutUser", async ({ everywhere = false } = {}, { dispatch }) => {
   try {
-    await logoutRequest();
+    await logoutRequest({ everywhere });
   } catch {
     // Signing out locally still matters if the request fails
   }

@@ -1,14 +1,22 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
+import { lazyRetry } from "@/utils/lazyRetry";
 import { BrowserRouter } from "react-router-dom";
 import AppRoutes from "./Routes/AppRoutes";
-import { Provider } from "react-redux";
+import { Provider, useSelector } from "react-redux";
 import { store } from "./redux/store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import SocketManager from "./Components/Common/SocketManager";
 import SessionManager from "./Components/Common/SessionManager";
 // Loaded after first paint: neither is needed to render the first page
-const Admin2FAModal = lazy(() => import("./Components/Admin/Security/Admin2FAModal"));
-const FirstVisitSplash = lazy(() => import("./Components/Common/FirstVisitSplash"));
+const Admin2FAModal = lazyRetry(() => import("./Components/Admin/Security/Admin2FAModal"));
+const FirstVisitSplash = lazyRetry(() => import("./Components/Common/FirstVisitSplash"));
+// Live order/balance updates: only signed-in users need it, so anonymous visitors
+// (landing, sign in) never download or run it
+const SocketManager = lazyRetry(() => import("./Components/Common/SocketManager"));
+
+function LiveUpdates() {
+  const signedIn = useSelector((state) => state.user.status === "authenticated");
+  return signedIn ? <Suspense fallback={null}><SocketManager /></Suspense> : null;
+}
 import { initTheme } from "@/utils/theme-manager";
 
 initTheme();
@@ -43,7 +51,7 @@ function App() {
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
         <SessionManager />
-        <SocketManager />
+        <LiveUpdates />
         <Suspense fallback={null}>
           <Admin2FAModal />
           <FirstVisitSplash show={isLoading} />

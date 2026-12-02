@@ -1,4 +1,4 @@
-import { BINANCE_WS_URL } from "@/api/axiosConfig";
+import { openBinanceSocket, retryDelay } from "@/lib/binanceSocket";
 import { CORE_COINS, getBinancePair } from "@/utils/coinRegistry";
 
 // Live Binance prices shared by the whole app.
@@ -7,7 +7,6 @@ import { CORE_COINS, getBinancePair } from "@/utils/coinRegistry";
 //   when that coin changed, so a page showing one coin doesn't re-render for 30.
 
 const FLUSH_MS = 1000;
-const RECONNECT_MS = 3000;
 
 let prices = {}; // coinId → ticker data (replaced per update, so snapshots are stable)
 let buffer = {};
@@ -18,6 +17,7 @@ let subscriberCount = 0;
 let socket = null;
 let flushTimer = null;
 let reconnectTimer = null;
+let attempts = 0; // failed connects since the last open; picks the next Binance host
 
 Object.entries(CORE_COINS).forEach(([coinId, base]) => pairToCoin.set(`${base}usdt`, coinId));
 
@@ -51,9 +51,12 @@ const flush = () => {
 const connect = () => {
   if (socket || subscriberCount === 0) return;
   const streams = [...pairToCoin.keys()].map((pair) => `${pair}@ticker`).join("/");
-  const ws = new WebSocket(`${BINANCE_WS_URL}/stream?streams=${streams}`);
+  const ws = openBinanceSocket(`/stream?streams=${streams}`, attempts);
   socket = ws;
 
+  ws.onopen = () => {
+    attempts = 0;
+  };
   ws.onmessage = (event) => {
     try {
       const message = JSON.parse(event.data);
@@ -66,7 +69,10 @@ const connect = () => {
   };
   ws.onclose = () => {
     if (socket === ws) socket = null;
-    if (subscriberCount > 0) reconnectTimer = setTimeout(connect, RECONNECT_MS);
+    if (subscriberCount > 0) {
+      attempts += 1;
+      reconnectTimer = setTimeout(connect, retryDelay(attempts));
+    }
   };
   ws.onerror = () => ws.close();
 

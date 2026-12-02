@@ -23,7 +23,7 @@ const SliceTooltip = ({ active, payload }) => {
 };
 
 /** Where the account's equity sits: top positions, the rest, and cash */
-function AllocationCard({ positions, cash, loading }) {
+function AllocationCard({ positions, cash, reserved = 0, loading }) {
   const theme = useChartTheme();
 
   const { slices, total } = useMemo(() => {
@@ -33,9 +33,11 @@ function AllocationCard({ positions, cash, loading }) {
     if (rest > 0) top.push({ label: "Other", value: rest, color: PALETTE[4] });
     // Cash is neutral grey so the coins stand out
     if (cash > 0) top.push({ label: "Cash", value: cash, color: theme.axis });
+    // Held by open buy orders: still the user's money, so it's part of equity
+    if (reserved > 0) top.push({ label: "In orders", value: reserved, color: theme.muted });
     const sum = top.reduce((s, x) => s + x.value, 0);
     return { slices: top.map((x) => ({ ...x, pct: sum > 0 ? (x.value / sum) * 100 : 0 })), total: sum };
-  }, [positions, cash, theme]);
+  }, [positions, cash, reserved, theme]);
 
   return (
     <Card className="flex h-full flex-col">

@@ -91,27 +91,31 @@ export function DesktopSidebar({ collapsed, locked, onToggle }) {
         <Logo collapsed={collapsed} />
       </div>
 
-      <SidebarNav collapsed={collapsed} />
+      {/* Scrolls on short screens so the account links stay reachable. Collapsed
+          stays overflow-visible so the hover labels aren't clipped. */}
+      <div className={cn("flex min-h-0 flex-1 flex-col", !collapsed && "overflow-y-auto")}>
+        <SidebarNav collapsed={collapsed} />
+      </div>
 
-      <div className="space-y-0.5 border-t border-line px-3 py-3">
+      <div className="shrink-0 space-y-0.5 border-t border-line px-3 py-3">
         {ACCOUNT_ITEMS.map((item) => (
           <NavItem key={item.to} item={item} collapsed={collapsed} />
         ))}
-        {!locked && (
+      </div>
+
+      {!locked && (
+        <div className={cn("flex shrink-0 border-t border-line px-3 py-2.5", collapsed ? "justify-center" : "justify-end")}>
           <button
             type="button"
             onClick={onToggle}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={cn(
-              "flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-sm font-medium text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg",
-              collapsed && "justify-center px-0",
-            )}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="grid size-9 place-items-center rounded-lg border border-line bg-surface-2 text-fg-muted transition-colors hover:border-line-strong hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
           >
-            <ToggleIcon size={18} />
-            {!collapsed && "Collapse"}
+            <ToggleIcon size={17} strokeWidth={1.9} />
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </aside>
   );
 }

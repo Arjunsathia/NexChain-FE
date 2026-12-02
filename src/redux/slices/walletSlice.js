@@ -13,7 +13,7 @@ export const refreshBalance = createAsyncThunk(
     try {
       const response = await getData(`/purchases/balance/${userId}`);
       if (response.success) {
-        return response.virtualBalance;
+        return { balance: response.virtualBalance, reserved: Number(response.reservedBalance) || 0 };
       } else {
         return rejectWithValue(response.error);
       }
@@ -48,6 +48,8 @@ const walletSlice = createSlice({
   name: "wallet",
   initialState: {
     balance: 10000,
+    // Cash held by open buy orders: not spendable, but still part of equity
+    reserved: 0,
     loading: false,
     error: null,
   },
@@ -65,7 +67,8 @@ const walletSlice = createSlice({
       })
       .addCase(refreshBalance.fulfilled, (state, action) => {
         state.loading = false;
-        state.balance = action.payload;
+        state.balance = action.payload.balance;
+        state.reserved = action.payload.reserved;
       })
       .addCase(refreshBalance.rejected, (state, action) => {
         state.loading = false;
@@ -78,6 +81,7 @@ const walletSlice = createSlice({
       .addCase(resetBalance.fulfilled, (state, action) => {
         state.loading = false;
         state.balance = action.payload;
+        state.reserved = 0; // a reset cancels every open order
       })
       .addCase(resetBalance.rejected, (state, action) => {
         state.loading = false;

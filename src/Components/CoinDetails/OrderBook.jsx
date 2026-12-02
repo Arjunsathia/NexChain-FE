@@ -128,7 +128,11 @@ const OrderBook = memo(({ symbol, baseSymbol }) => {
 
       {!book.bids.length ? (
         <p className="grid flex-1 place-items-center text-xs text-fg-subtle" role="status">
-          {status === "live" ? "Waiting for the first update…" : "Connecting to Binance…"}
+          {status === "live"
+            ? "Waiting for the first update…"
+            : status === "reconnecting"
+              ? "Can't reach Binance from this network. Retrying…"
+              : "Connecting to Binance…"}
         </p>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto py-1">

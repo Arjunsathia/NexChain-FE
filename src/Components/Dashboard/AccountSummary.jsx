@@ -37,7 +37,7 @@ const Stat = memo(({ icon: Icon, label, value, footer, loading, emphasis }) => (
 Stat.displayName = "Stat";
 
 /** Phones: one card with equity as the headline, cash and holdings side by side */
-const PhoneSummary = ({ equity, cash, holdingsValue, unrealized, unrealizedPct, totalReturn, totalReturnPct, loading, signed }) => (
+const PhoneSummary = ({ equity, cash, cashFooter, holdingsValue, unrealized, unrealizedPct, totalReturn, totalReturnPct, loading, signed }) => (
   <Card className="p-4">
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
@@ -65,7 +65,7 @@ const PhoneSummary = ({ equity, cash, holdingsValue, unrealized, unrealizedPct, 
       <div className="min-w-0 pr-3">
         <dt className="flex items-center gap-1.5 text-xs text-fg-muted"><Wallet size={13} aria-hidden="true" /> Available cash</dt>
         <dd className="tabular mt-1 truncate text-base font-semibold text-fg">{loading ? <Skeleton className="h-5 w-20" /> : formatUSD(cash)}</dd>
-        <dd className="text-xs text-fg-subtle">{!loading && equity > 0 ? `${((cash / equity) * 100).toFixed(0)}% of equity` : " "}</dd>
+        <dd className="text-xs text-fg-subtle">{!loading && cashFooter ? cashFooter : " "}</dd>
       </div>
       <div className="min-w-0 pl-3">
         <dt className="flex items-center gap-1.5 text-xs text-fg-muted"><PieChart size={13} aria-hidden="true" /> Holdings</dt>
@@ -86,6 +86,7 @@ const PhoneSummary = ({ equity, cash, holdingsValue, unrealized, unrealizedPct, 
 /** Equity, cash, holdings and all-time return, valued at live prices */
 export default function AccountSummary() {
   const balance = useSelector((state) => state.wallet.balance);
+  const reservedBalance = useSelector((state) => state.wallet.reserved);
   const walletLoading = useSelector((state) => state.wallet.loading);
   const { groupedHoldings, loading: portfolioLoading } = useLivePortfolio();
   const live = useBinanceTicker();
@@ -102,7 +103,12 @@ export default function AccountSummary() {
   }, [groupedHoldings, live]);
 
   const cash = Number(balance) || 0;
-  const equity = cash + holdingsValue;
+  // Cash held by open buy orders left the balance but is still the user's
+  const reserved = Number(reservedBalance) || 0;
+  const equity = cash + reserved + holdingsValue;
+  const cashFooter = reserved > 0
+    ? `+${formatUSD(reserved)} in open orders`
+    : equity > 0 ? `${((cash / equity) * 100).toFixed(0)}% of equity` : null;
   const unrealized = holdingsValue - costBasis;
   const unrealizedPct = costBasis > 0 ? (unrealized / costBasis) * 100 : null;
   const totalReturn = equity - STARTING_BALANCE;
@@ -114,7 +120,7 @@ export default function AccountSummary() {
   if (isPhone) {
     return (
       <PhoneSummary
-        {...{ equity, cash, holdingsValue, unrealized, unrealizedPct, totalReturn, totalReturnPct, loading, signed }}
+        {...{ equity, cash, cashFooter, holdingsValue, unrealized, unrealizedPct, totalReturn, totalReturnPct, loading, signed }}
       />
     );
   }
@@ -138,7 +144,7 @@ export default function AccountSummary() {
         label="Available cash"
         value={formatUSD(cash)}
         loading={loading}
-        footer={equity > 0 ? `${((cash / equity) * 100).toFixed(0)}% of equity` : null}
+        footer={cashFooter}
       />
       <Stat
         icon={PieChart}
